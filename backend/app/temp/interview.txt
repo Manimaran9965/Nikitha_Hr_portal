@@ -1,0 +1,11 @@
+Hello {{name}},
+
+Congratulations!
+
+You are shortlisted for {{role}} position at {{company}}.
+
+📅 Date: {{date}}
+📍 Location: {{location}}
+
+Best Regards,
+{{company}} HR Team
