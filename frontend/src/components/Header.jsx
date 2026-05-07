@@ -36,7 +36,7 @@ export default function Header() {
       
       {/* LEFT */}
       <div className="header-left">
-        <h2 className="logo">🤖 Trivik Technologies</h2>
+        <h2 className="logo"></h2>
       </div>
 
       {/* RIGHT */}
@@ -72,3 +72,4 @@ export default function Header() {
     </div>
   );
 }
+

@@ -101,7 +101,7 @@ export default function UploadPage() {
 
       {/* HERO */}
       <div className="hero">
-        <h1>🚀 Nikitha Resume Analyzer</h1>
+        <h1> Nikitha Resume Analyzer</h1>
         <p>Upload resumes & analyze candidates instantly</p>
       </div>
 

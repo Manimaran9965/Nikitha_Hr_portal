@@ -210,154 +210,378 @@ def extract_phone(text):
     return phones[0] if phones else "Not Found"
 
 
+import re
+from sentence_transformers import SentenceTransformer, util
+
+# =========================
+# LOAD AI MODEL
+# =========================
+model = SentenceTransformer(
+    'all-MiniLM-L6-v2'
+)
+
 # =========================
 # EXPERIENCE EXTRACTION
 # =========================
 def extract_experience(text):
+
     text = text.lower()
 
-    matches = re.findall(r"(\d+)\+?\s*(years|yrs)", text)
+    matches = re.findall(
+        r"(\d+)\+?\s*(years|year|yrs|yr)",
+        text
+    )
 
     if matches:
-        years = [int(m[0]) for m in matches]
+
+        years = [
+            int(m[0]) for m in matches
+        ]
+
         return max(years)
 
     return 0
-
 
 # =========================
 # GENERIC ROLE DETECTION
 # =========================
 def extract_job_role(text):
+
     text = text.lower()
 
     role_patterns = [
+
+        # IT
         r"data scientist",
         r"software engineer",
-        r"teacher",
-        r"manager",
-        r"accountant",
+        r"python developer",
+        r"frontend developer",
+        r"backend developer",
+        r"full stack developer",
         r"developer",
         r"engineer",
         r"analyst",
-        r"nurse",
+
+        # Business
+        r"manager",
+        r"accountant",
         r"marketing",
-        r"sales"
+        r"sales",
+        r"hr",
+        r"executive",
+
+        # Medical
+        r"doctor",
+        r"nurse",
+        r"pharmacist",
+
+        # Core
+        r"civil engineer",
+        r"mechanical engineer",
+        r"electrical engineer",
+
+        # Others
+        r"teacher",
+        r"designer",
+        r"architect",
+        r"consultant"
     ]
 
     for pattern in role_patterns:
+
         if re.search(pattern, text):
             return pattern.title()
 
     return "Not Specified"
 
-
 # =========================
 # CLEAN TEXT
 # =========================
 def clean_text(text):
-    text = text.lower()
-    text = re.sub(r'[^a-zA-Z0-9 ]', ' ', text)
-    return text
 
+    text = text.lower()
+
+    text = re.sub(
+        r'[^a-zA-Z0-9 ]',
+        ' ',
+        text
+    )
+
+    return text
 
 # =========================
 # KEYWORDS
 # =========================
 def extract_keywords(text):
+
     words = clean_text(text).split()
+
+    # Remove small words
+    words = [
+        w for w in words
+        if len(w) > 2
+    ]
+
     return set(words)
 
-
 # =========================
-# EXPERIENCE SCORE (NEW 🔥)
+# EXPERIENCE SCORE
 # =========================
-def experience_score(resume_exp, jd_text):
-    jd_exp = extract_experience(jd_text)
+def experience_score(
+    resume_exp,
+    jd_text
+):
 
+    jd_exp = extract_experience(
+        jd_text
+    )
+
+    # No exp requirement
     if jd_exp == 0:
-        return 10  # no requirement → full score
+        return 10
 
     diff = resume_exp - jd_exp
 
     if diff >= 0:
         return 10
-    elif diff == -1:
-        return 7
-    elif diff == -2:
-        return 5
-    else:
-        return 2
 
+    elif diff == -1:
+        return 8
+
+    elif diff == -2:
+        return 6
+
+    else:
+        return 3
 
 # =========================
 # KEYWORD SCORE
 # =========================
-def keyword_score(resume_text, jd_text):
-    r = extract_keywords(resume_text)
-    j = extract_keywords(jd_text)
+def keyword_score(
+    resume_text,
+    jd_text
+):
 
-    if not j:
+    resume_keywords = extract_keywords(
+        resume_text
+    )
+
+    jd_keywords = extract_keywords(
+        jd_text
+    )
+
+    if not jd_keywords:
         return 0
 
-    return (len(r & j) / len(j)) * 100
+    matched = (
+        resume_keywords.intersection(
+            jd_keywords
+        )
+    )
 
+    score = (
+        len(matched) /
+        len(jd_keywords)
+    ) * 100
+
+    return round(score, 2)
 
 # =========================
 # SEMANTIC SCORE (AI)
 # =========================
-def semantic_score(resume_text, jd_text):
-    emb1 = model.encode(resume_text, convert_to_tensor=True)
-    emb2 = model.encode(jd_text, convert_to_tensor=True)
+def semantic_score(
+    resume_text,
+    jd_text
+):
 
-    return util.cos_sim(emb1, emb2).item() * 100
+    emb1 = model.encode(
+        resume_text,
+        convert_to_tensor=True
+    )
 
+    emb2 = model.encode(
+        jd_text,
+        convert_to_tensor=True
+    )
+
+    score = util.cos_sim(
+        emb1,
+        emb2
+    ).item() * 100
+
+    return round(score, 2)
 
 # =========================
-# FINAL ATS SCORE (ADVANCED)
+# FINAL ATS SCORE
 # =========================
-def calculate_ats_score(resume_text, jd_text):
-    ks = keyword_score(resume_text, jd_text)
-    ss = semantic_score(resume_text, jd_text)
+def calculate_score(
+    resume_text,
+    jd_text
+):
 
-    resume_exp = extract_experience(resume_text)
-    es = experience_score(resume_exp, jd_text)
+    # =====================
+    # KEYWORD SCORE
+    # =====================
+    ks = keyword_score(
+        resume_text,
+        jd_text
+    )
 
-    # 🔥 WEIGHTED SCORE
+    # =====================
+    # SEMANTIC SCORE
+    # =====================
+    ss = semantic_score(
+        resume_text,
+        jd_text
+    )
+
+    # =====================
+    # EXPERIENCE SCORE
+    # =====================
+    resume_exp = extract_experience(
+        resume_text
+    )
+
+    es = experience_score(
+        resume_exp,
+        jd_text
+    )
+
+    # =====================
+    # FINAL ATS SCORE
+    # =====================
     score = (
-        0.4 * ks +      # keyword
-        0.4 * ss +      # semantic AI
-        0.2 * (es * 10) # experience
+
+        0.4 * ks +
+
+        0.4 * ss +
+
+        0.2 * (es * 10)
+
     )
 
     return round(score, 2)
 
+# =========================
+# MATCHED SKILLS
+# =========================
+def get_matched_skills(
+    resume_text,
+    jd_text
+):
+
+    resume_words = extract_keywords(
+        resume_text
+    )
+
+    jd_words = extract_keywords(
+        jd_text
+    )
+
+    matched = (
+        resume_words.intersection(
+            jd_words
+        )
+    )
+
+    # Remove unnecessary words
+    ignored_words = {
+        "and",
+        "the",
+        "with",
+        "for",
+        "from",
+        "that",
+        "this"
+    }
+
+    filtered = [
+
+        word for word in matched
+
+        if word not in ignored_words
+    ]
+
+    return list(filtered)[:20]
 
 # =========================
-# MAIN FUNCTION
+# MAIN RESUME PROCESSOR
 # =========================
-def process_resume(file_path, jd_text):
+def process_resume(
+    file_path,
+    jd_text,
+    extract_text,
+    extract_name,
+    extract_email,
+    extract_phone
+):
+
     text = extract_text(file_path)
 
+    ats_score = calculate_score(
+        text,
+        jd_text
+    )
+
     data = {
+
         "name": extract_name(text),
+
         "email": extract_email(text),
+
         "phone": extract_phone(text),
+
         "role": extract_job_role(text),
+
         "experience": extract_experience(text),
-        "ats_score": calculate_ats_score(text, jd_text)
+
+        "ats_score": ats_score,
+
+        "matched_skills":
+            get_matched_skills(
+                text,
+                jd_text
+            )
     }
 
     return data
 
 # =========================
-# MATCHED SKILLS (FIX)
+# FINAL ATS SCORE
 # =========================
-def get_matched_skills(resume_text, jd_text):
-    resume_words = extract_keywords(resume_text)
-    jd_words = extract_keywords(jd_text)
+def calculate_ats_score(resume_text, jd_text):
 
-    matched = resume_words.intersection(jd_words)
+    # Keyword Score
+    ks = keyword_score(
+        resume_text,
+        jd_text
+    )
 
-    return list(matched)
+    # Semantic AI Score
+    ss = semantic_score(
+        resume_text,
+        jd_text
+    )
 
+    # Experience Score
+    resume_exp = extract_experience(
+        resume_text
+    )
+
+    es = experience_score(
+        resume_exp,
+        jd_text
+    )
+
+    # FINAL SCORE
+    final_score = (
+
+        0.4 * ks +
+
+        0.4 * ss +
+
+        0.2 * (es * 10)
+
+    )
+
+    return round(final_score, 2)
