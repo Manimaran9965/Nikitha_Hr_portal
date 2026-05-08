@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import "../../styles.css";
 import API from "../../services/api";
+import { motion } from "framer-motion";
 
 export default function FinalPage() {
   const [candidates, setCandidates] = useState([]);
@@ -188,35 +189,43 @@ export default function FinalPage() {
 
   // ================= UI =================
   return (
-    <div className="center-wrapper">
-      <div className="card-container">
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{ duration: 0.3 }}
+      className="flex-col gap-4"
+    >
+      <div className="glass-card">
 
-        <h2 className="title">🚀 Hiring Pipeline</h2>
+        <h2 className="upload-card-title">🚀 Hiring Pipeline</h2>
 
-        <div className="step-bar modern">
-          <div className={step >= 1 ? "step active" : "step"}>1. Schedule</div>
-          <div className={step >= 2 ? "step active" : "step"}>2. Interview</div>
-          <div className={step >= 3 ? "step active" : "step"}>3. Offer</div>
+        <div className="step-bar modern" style={{ display: 'flex', gap: '10px', marginBottom: '24px' }}>
+          <div className={step >= 1 ? "badge badge-purple" : "badge"} style={{ padding: '8px 16px', border: step < 1 ? '1px solid var(--border-color)' : '' }}>1. Schedule</div>
+          <div className={step >= 2 ? "badge badge-purple" : "badge"} style={{ padding: '8px 16px', border: step < 2 ? '1px solid var(--border-color)' : '' }}>2. Interview</div>
+          <div className={step >= 3 ? "badge badge-purple" : "badge"} style={{ padding: '8px 16px', border: step < 3 ? '1px solid var(--border-color)' : '' }}>3. Offer</div>
         </div>
 
-        <div className="schedule-row">
+        <div className="schedule-row" style={{ display: 'flex', gap: '16px', marginBottom: '20px' }}>
           <input
             type="datetime-local"
+            className="modern-input"
+            style={{ maxWidth: "250px" }}
             value={dateTime}
             onChange={(e) => setDateTime(e.target.value)}
           />
 
-          <button className="gradient-btn" onClick={scheduleInterview}>
+          <button className="btn-primary" onClick={scheduleInterview}>
             📅 Schedule & Send Mail
           </button>
         </div>
 
-        {dateTime && <div className="timer-box">⏳ {timeLeft}</div>}
+        {dateTime && <div className="badge badge-green" style={{ marginBottom: '20px' }}>⏳ {timeLeft}</div>}
 
         {candidates.length === 0 ? (
-          <p className="no-data">No Candidates</p>
+          <p style={{ color: "var(--text-muted)" }}>No Candidates</p>
         ) : (
-          <div className="table-card">
+          <div className="table-container">
             <table className="modern-table">
               <thead>
                 <tr>
@@ -237,11 +246,13 @@ export default function FinalPage() {
                     <td>{c.name}</td>
 
                     <td>
-                      <span className="badge red">{c.score}%</span>
+                      <span className="badge badge-red">{c.score}%</span>
                     </td>
 
                     <td>
                       <select
+                        className="modern-select"
+                        style={{ padding: "6px" }}
                         value={c.status}
                         onChange={(e) => update(i, "status", e.target.value)}
                       >
@@ -254,17 +265,19 @@ export default function FinalPage() {
                       <>
                         <td>
                           <select
-  value={c.roleType || ""}
-  onChange={(e) => update(i, "roleType", e.target.value)}
->
-  <option value="">Select Type</option>
-  <option value="Full-Time">Full-Time</option>
-  <option value="Intern">Intern</option>
-</select>
+                            className="modern-select"
+                            value={c.roleType || ""}
+                            onChange={(e) => update(i, "roleType", e.target.value)}
+                          >
+                            <option value="">Select Type</option>
+                            <option value="Full-Time">Full-Time</option>
+                            <option value="Intern">Intern</option>
+                          </select>
                         </td>
 
                         <td>
                           <input
+                            className="modern-input"
                             value={c.jobRole}
                             onChange={(e) =>
                               update(i, "jobRole", e.target.value)
@@ -274,6 +287,7 @@ export default function FinalPage() {
 
                         <td>
                           <input
+                            className="modern-input"
                             value={c.salary}
                             onChange={(e) =>
                               update(i, "salary", e.target.value)
@@ -284,6 +298,7 @@ export default function FinalPage() {
                         <td>
                           <input
                             type="date"
+                            className="modern-input"
                             value={c.joiningDate}
                             onChange={(e) =>
                               update(i, "joiningDate", e.target.value)
@@ -292,7 +307,7 @@ export default function FinalPage() {
                         </td>
                       </>
                     ) : (
-                      <td colSpan="4" className="rejected">
+                      <td colSpan="4" style={{ color: "var(--accent-danger)" }}>
                         ❌ Rejected
                       </td>
                     )}
@@ -305,12 +320,12 @@ export default function FinalPage() {
         )}
 
         {step >= 2 && (
-          <button className="big-action-btn" onClick={sendOffer}>
+          <button className="btn-primary" style={{ width: "100%", marginTop: "24px" }} onClick={sendOffer}>
             🚀 Send Offer Letter
           </button>
         )}
 
       </div>
-    </div>
+    </motion.div>
   );
 }

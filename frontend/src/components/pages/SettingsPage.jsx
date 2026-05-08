@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import "../../styles.css";
 import API from "../../services/api";
-
+import { motion } from "framer-motion";
 
 export default function SettingsPage() {
 
@@ -99,86 +99,99 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="settings-container">
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{ duration: 0.3 }}
+      className="flex-col gap-4"
+    >
 
       {/* HEADER */}
-      <div className="hero">
+      <div className="hero mb-4">
         <h1>⚙️ HR Settings</h1>
-        <p>Manage Email, Templates & Offer Letters</p>
+        <p className="text-muted">Manage Email, Templates & Offer Letters</p>
       </div>
 
-      {/* ================= EMAIL ================= */}
-      <div className="card settings-card">
-        <h3>📧 Email Configuration</h3>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "24px" }}>
+        {/* ================= EMAIL ================= */}
+        <div className="glass-card">
+          <h3 className="upload-card-title">📧 Email Configuration</h3>
 
-        <input
-          type="email"
-          value={email}
-          disabled={!editEmail}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Enter Gmail"
-        />
-
-        {editEmail && (
           <input
-            type="password"
-            placeholder="Enter App Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            type="email"
+            className="modern-input mb-4"
+            value={email}
+            disabled={!editEmail}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Enter Gmail"
+            style={{ opacity: !editEmail ? 0.7 : 1 }}
           />
-        )}
 
-        <div className="btn-group">
-          {!editEmail ? (
-            <button onClick={() => setEditEmail(true)}>✏ Edit</button>
-          ) : (
-            <button onClick={handleSaveEmail}>
-              {loading ? "Saving..." : "💾 Save"}
-            </button>
+          {editEmail && (
+            <input
+              type="password"
+              className="modern-input mb-4"
+              placeholder="Enter App Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
           )}
+
+          <div>
+            {!editEmail ? (
+              <button className="btn-outline" onClick={() => setEditEmail(true)}>✏️ Edit</button>
+            ) : (
+              <button className="btn-primary" onClick={handleSaveEmail}>
+                {loading ? "Saving..." : "💾 Save"}
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* ================= TEMPLATE ================= */}
-      <div className="card settings-card">
-        <h3>📅 Interview Email Template</h3>
+        {/* ================= TEMPLATE ================= */}
+        <div className="glass-card">
+          <h3 className="upload-card-title">📅 Interview Email Template</h3>
 
-        <textarea
-          value={template}
-          disabled={!editTemplate}
-          onChange={(e) => setTemplate(e.target.value)}
-        />
-
-        <div className="btn-group">
-          {!editTemplate ? (
-            <button onClick={() => setEditTemplate(true)}>✏ Edit</button>
-          ) : (
-            <button onClick={handleSaveTemplate}>💾 Save</button>
-          )}
-        </div>
-      </div>
-
-      {/* ================= OFFER ================= */}
-      <div className="card settings-card">
-        <h3>📄 Offer Letter Template</h3>
-
-        {editOffer && (
-          <input
-            type="file"
-            accept=".docx"
-            onChange={(e) => setOfferFile(e.target.files[0])}
+          <textarea
+            className="jd-textarea mb-4"
+            value={template}
+            disabled={!editTemplate}
+            onChange={(e) => setTemplate(e.target.value)}
+            style={{ opacity: !editTemplate ? 0.7 : 1 }}
           />
-        )}
 
-        <div className="btn-group">
-          {!editOffer ? (
-            <button onClick={() => setEditOffer(true)}>✏ Edit</button>
-          ) : (
-            <button onClick={handleUploadOffer}>📤 Upload</button>
+          <div>
+            {!editTemplate ? (
+              <button className="btn-outline" onClick={() => setEditTemplate(true)}>✏️ Edit</button>
+            ) : (
+              <button className="btn-primary" onClick={handleSaveTemplate}>💾 Save</button>
+            )}
+          </div>
+        </div>
+
+        {/* ================= OFFER ================= */}
+        <div className="glass-card">
+          <h3 className="upload-card-title">📄 Offer Letter Template</h3>
+
+          {editOffer && (
+            <input
+              type="file"
+              className="mb-4"
+              accept=".docx"
+              onChange={(e) => setOfferFile(e.target.files[0])}
+            />
           )}
+
+          <div>
+            {!editOffer ? (
+              <button className="btn-outline" onClick={() => setEditOffer(true)}>✏️ Edit</button>
+            ) : (
+              <button className="btn-primary" onClick={handleUploadOffer}>📤 Upload</button>
+            )}
+          </div>
         </div>
       </div>
-
-    </div>
+    </motion.div>
   );
 }

@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import "../../styles.css";
 import API from "../../services/api";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 
 export default function UploadPage() {
   const [files, setFiles] = useState([]);
@@ -97,11 +98,17 @@ export default function UploadPage() {
   };
 
   return (
-    <div className="upload-container">
+    <motion.div 
+      className="upload-container"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{ duration: 0.3 }}
+    >
 
       {/* HERO */}
       <div className="hero">
-        <h1> Nikitha Resume Analyzer</h1>
+        <h1>Nikitha Resume Analyzer</h1>
         <p>Upload resumes & analyze candidates instantly</p>
       </div>
 
@@ -127,8 +134,10 @@ export default function UploadPage() {
       <div className="main-grid">
 
         {/* LEFT */}
-        <div className="card">
-          <h3>📂 Upload Resumes</h3>
+        <div className="glass-card">
+          <h3 className="upload-card-title">
+            <span style={{fontSize: "24px"}}>📂</span> Upload Resumes
+          </h3>
 
           <div
             className={`drop-zone ${dragActive ? "active" : ""}`}
@@ -161,26 +170,30 @@ export default function UploadPage() {
         </div>
 
         {/* RIGHT */}
-        <div className="card">
-          <h3>📑 Job Description</h3>
+        <div className="glass-card">
+          <h3 className="upload-card-title">
+            <span style={{fontSize: "24px"}}>📑</span> Job Description
+          </h3>
 
           {/* JD FILE */}
           <input
             type="file"
             accept=".pdf,.docx"
             onChange={handleJdFile}
+            style={{ marginBottom: "15px" }}
           />
 
           {jdFile && (
-            <div className="jd-file">
-              📄 {jdFile.name}
-              <button onClick={() => setJdFile(null)}>×</button>
+            <div className="jd-file-item">
+              <span>📄 {jdFile.name}</span>
+              <button onClick={() => setJdFile(null)}>✖</button>
             </div>
           )}
 
           <div className="divider">OR</div>
 
           <textarea
+            className="jd-textarea"
             placeholder="Paste Job Description..."
             value={jd}
             onChange={(e) => {
@@ -190,7 +203,8 @@ export default function UploadPage() {
           />
 
           <button
-            className="analyze-btn"
+            className="btn-primary"
+            style={{ width: "100%" }}
             onClick={handleUpload}
             disabled={loading}
           >
@@ -199,6 +213,6 @@ export default function UploadPage() {
         </div>
 
       </div>
-    </div>
+    </motion.div>
   );
 }

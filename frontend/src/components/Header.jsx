@@ -36,7 +36,7 @@ export default function Header() {
       
       {/* LEFT */}
       <div className="header-left">
-        <h2 className="logo"></h2>
+        <h2 className="page-title">Dashboard</h2>
       </div>
 
       {/* RIGHT */}
@@ -44,20 +44,17 @@ export default function Header() {
 
         {/* DATE */}
         <div className="mini-card">
-          <span className="label"></span>
-          <span className="value">{date}</span>
+          <span className="value">📅 {date}</span>
         </div>
 
         {/* TIME */}
         <div className="mini-card time-box">
-          <span className="label"></span>
-          <span className="value">{clock}</span>
+          <span className="value">⏰ {clock}</span>
         </div>
 
         {/* DAY */}
         <div className="mini-card">
-          <span className="label"></span>
-          <span className="value">{day}</span>
+          <span className="value">✨ {day}</span>
         </div>
 
         {/* SETTINGS */}

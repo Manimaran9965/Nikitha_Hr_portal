@@ -73,6 +73,8 @@ def home():
         "message": "AI Recruitment System Running 🚀"
     }
 
+import asyncio
+
 # ==============================
 # ANALYZE API
 # ==============================
@@ -83,51 +85,28 @@ async def analyze(
     jd_file: UploadFile = File(None)
 ):
 
-    results = []
-
     # =========================
     # GET JD TEXT
     # =========================
     jd_text = ""
 
     if jd_file:
-
         file_bytes = await jd_file.read()
 
-        # =========================
-        # PDF JD
-        # =========================
         if jd_file.filename.lower().endswith(".pdf"):
-
             with pdfplumber.open(io.BytesIO(file_bytes)) as pdf:
-
                 for page in pdf.pages:
                     jd_text += page.extract_text() or ""
-
-        # =========================
-        # DOCX JD
-        # =========================
         elif jd_file.filename.lower().endswith(".docx"):
-
             doc = Document(io.BytesIO(file_bytes))
-
             for para in doc.paragraphs:
                 jd_text += para.text + "\n"
-
         else:
-            return {
-                "error": "Unsupported JD file format"
-            }
-
+            return {"error": "Unsupported JD file format"}
     elif jd:
-
         jd_text = jd
-
     else:
-
-        return {
-            "error": "Provide JD text or file"
-        }
+        return {"error": "Provide JD text or file"}
 
     # =========================
     # DEBUG
@@ -135,209 +114,82 @@ async def analyze(
     print("JD TEXT LENGTH:", len(jd_text))
 
     # =========================
-    # PROCESS RESUMES
+    # ASYNC WORKER FOR A SINGLE RESUME
     # =========================
-    for file in files:
-
+    async def process_resume(file: UploadFile):
         try:
+            file_path = os.path.join(UPLOAD_DIR, file.filename)
 
-            file_path = os.path.join(
-                UPLOAD_DIR,
-                file.filename
-            )
-
-            # =========================
             # SAVE FILE
-            # =========================
+            file_bytes = await file.read()
             with open(file_path, "wb") as buffer:
-                shutil.copyfileobj(
-                    file.file,
-                    buffer
-                )
+                buffer.write(file_bytes)
 
-            # =========================
             # EXTRACT TEXT
-            # =========================
             resume_text = extract_text(file_path)
 
-            # =========================
             # EMPTY RESUME CHECK
-            # =========================
-            if (
-                not resume_text or
-                len(resume_text.strip()) < 50
-            ):
+            if not resume_text or len(resume_text.strip()) < 50:
+                return {
+                    "name": file.filename, "email": "Not Found", "phone": "Not Found",
+                    "role": "Unknown", "experience": 0, "ats_score": 0, "ai_score": 0,
+                    "score": 0, "matched_skills": [], "filename": file.filename,
+                    "ai_analysis": "Resume text extraction failed"
+                }
 
-                results.append({
-                    "name": file.filename,
-                    "email": "Not Found",
-                    "phone": "Not Found",
-                    "role": "Unknown",
-                    "experience": 0,
+            # ATS SCORE
+            ats_score = calculate_score(resume_text, jd_text)
 
-                    # Scores
-                    "ats_score": 0,
-                    "ai_score": 0,
-                    "score": 0,
-
-                    "matched_skills": [],
-
-                    "filename": file.filename,
-
-                    "ai_analysis":
-                        "Resume text extraction failed"
-                })
-
-                continue
-
-            # =========================
-            # YOUR ATS SCORE
-            # =========================
-            ats_score = calculate_score(
-                resume_text,
-                jd_text
-            )
-
-            # =========================
             # AI ANALYSIS
-            # =========================
             try:
-
-                ai_result = ai_resume_analysis(
-                    resume_text,
-                    jd_text
-                )
-
+                ai_result = await ai_resume_analysis(resume_text, jd_text)
                 ai_score = ai_result["ai_score"]
-
                 ai_analysis = ai_result["analysis"]
-
             except Exception as e:
-
                 print("AI ERROR:", e)
-
                 ai_score = 50
+                ai_analysis = "AI analysis unavailable"
 
-                ai_analysis = (
-                    "AI analysis unavailable"
-                )
+            # FINAL SCORE (70% ATS + 30% AI)
+            final_score = round(0.7 * ats_score + 0.3 * ai_score, 2)
 
-            # =========================
-            # FINAL SCORE
-            # 70% ATS + 30% AI
-            # =========================
-            final_score = (
-                0.7 * ats_score +
-                0.3 * ai_score
-            )
-
-            final_score = round(
-                final_score,
-                2
-            )
-
-            # =========================
             # CANDIDATE OBJECT
-            # =========================
-            candidate = {
-
-                # Basic
-                "name": extract_name(
-                    resume_text
-                ),
-
-                "email": extract_email(
-                    resume_text
-                ),
-
-                "phone": extract_phone(
-                    resume_text
-                ),
-
-                # Role
-                "role": extract_job_role(
-                    resume_text
-                ),
-
-                # Experience
-                "experience": extract_experience(
-                    resume_text
-                ),
-
-                # ATS
+            return {
+                "name": extract_name(resume_text),
+                "email": extract_email(resume_text),
+                "phone": extract_phone(resume_text),
+                "role": extract_job_role(resume_text),
+                "experience": extract_experience(resume_text),
                 "ats_score": ats_score,
-
-                # AI
                 "ai_score": ai_score,
-
-                # FINAL
                 "score": final_score,
-
-                # AI Analysis
                 "ai_analysis": ai_analysis,
-
-                # Skills
-                "matched_skills":
-                    get_matched_skills(
-                        resume_text,
-                        jd_text
-                    ),
-
-                # File
+                "matched_skills": get_matched_skills(resume_text, jd_text),
                 "filename": file.filename
             }
 
-            results.append(candidate)
-
         except Exception as e:
-
             print("RESUME ERROR:", e)
+            return {
+                "name": file.filename, "email": "Error", "phone": "Error",
+                "role": "Unknown", "experience": 0, "ats_score": 0, "ai_score": 0,
+                "score": 0, "matched_skills": [], "filename": file.filename,
+                "ai_analysis": f"Processing failed: {str(e)}"
+            }
 
-            results.append({
-
-                "name": file.filename,
-
-                "email": "Error",
-
-                "phone": "Error",
-
-                "role": "Unknown",
-
-                "experience": 0,
-
-                # Scores
-                "ats_score": 0,
-                "ai_score": 0,
-                "score": 0,
-
-                "matched_skills": [],
-
-                "filename": file.filename,
-
-                "ai_analysis":
-                    f"Processing failed: {str(e)}"
-            })
+    # =========================
+    # PROCESS ALL RESUMES IN PARALLEL
+    # =========================
+    tasks = [process_resume(f) for f in files]
+    results = await asyncio.gather(*tasks)
 
     # =========================
     # SORT RESULTS
     # =========================
-    results = sorted(
-        results,
-        key=lambda x: x["score"],
-        reverse=True
-    )
+    results = sorted(results, key=lambda x: x["score"], reverse=True)
 
-    # =========================
-    # RESPONSE
-    # =========================
     return {
-
-        "message":
-            "Analysis complete 🚀",
-
-        "total_candidates":
-            len(results),
-
-        "candidates":
-            results
+        "message": "Analysis complete 🚀",
+        "total_candidates": len(results),
+        "candidates": results
     }

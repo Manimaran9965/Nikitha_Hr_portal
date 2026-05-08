@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import "../../styles.css";
 
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 
 export default function CandidatesPage() {
   const [candidates, setCandidates] = useState([]);
@@ -127,42 +128,50 @@ export default function CandidatesPage() {
 };
   // ================= SCORE STYLE =================
   const getScoreClass = (score) => {
-    if (score >= 70) return "score high";
-    if (score >= 40) return "score medium";
-    return "score low";
+    if (score >= 70) return "badge badge-green";
+    if (score >= 40) return "badge badge-yellow";
+    return "badge badge-red";
   };
 
   return (
-    <div className="center-wrapper">
-      <div className="card-container">
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{ duration: 0.3 }}
+      className="flex-col gap-4"
+    >
+      <div className="glass-card">
 
         {/* HEADER */}
-        <h2 className="title">👥 Candidates</h2>
-        <p className="subtitle">Analyze and shortlist candidates</p>
+        <h2 className="upload-card-title">👥 Candidates Overview</h2>
+        <p className="text-muted mb-4">Analyze and shortlist candidates based on ATS and AI scores.</p>
 
         {/* FILTER */}
         <div className="filter-bar">
           <input
             type="number"
+            className="modern-input"
+            style={{ maxWidth: "250px" }}
             placeholder="Filter ATS score (e.g. 50)"
             value={filterScore}
             onChange={(e) => setFilterScore(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && applyFilter()}
           />
 
-          <button className="gradient-btn" onClick={applyFilter}>
+          <button className="btn-primary" onClick={applyFilter}>
             Apply
           </button>
 
-          <button className="reset-btn" onClick={resetFilter}>
+          <button className="btn-outline" onClick={resetFilter}>
             Reset
           </button>
         </div>
 
         {/* TABLE */}
-        <div className="table-card">
+        <div className="table-container">
           {filteredData.length === 0 ? (
-            <p className="no-data">No candidates found</p>
+            <p style={{ padding: "20px", color: "var(--text-muted)", textAlign: "center" }}>No candidates found</p>
           ) : (
             <table className="modern-table">
               <thead>
@@ -199,7 +208,8 @@ export default function CandidatesPage() {
                     {/* RESUME */}
                     <td>
                       <button
-                        className="view-btn"
+                        className="btn-outline"
+                        style={{ padding: "6px 12px", fontSize: "12px" }}
                         onClick={() => viewResume(c.filename)}
                       >
                         View
@@ -213,7 +223,8 @@ export default function CandidatesPage() {
                         onChange={(e) =>
                           updateStatus(i, e.target.value)
                         }
-                        className={`status ${c.status}`}
+                        className="modern-select"
+                        style={{ padding: "6px", fontSize: "13px" }}
                       >
                         <option value="pending">Pending</option>
                         <option value="selected">Selected</option>
@@ -229,11 +240,11 @@ export default function CandidatesPage() {
         </div>
 
         {/* BUTTON */}
-        <button className="big-action-btn" onClick={goToFinal}>
+        <button className="btn-primary" style={{ width: "100%", marginTop: "24px" }} onClick={goToFinal}>
           🚀 Schedule Interview →
         </button>
 
       </div>
-    </div>
+    </motion.div>
   );
 }
