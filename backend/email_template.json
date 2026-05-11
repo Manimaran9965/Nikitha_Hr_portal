@@ -1,1 +1,3 @@
-{"interview_template": "Hello {name},\n\nThank you for applying to our organization.\n\nWe are happy to inform you that you have been shortlisted for the position of {role}.\n\nInterview Details:\nDate: {date}\nTime: {time}\n\nKindly ensure your availability at the scheduled time.\n\nIf you have any questions, feel free to reach out.\n\nBest Regards,  \nTalent Acquisition Team"}
+{
+    "interview_template": ""
+}

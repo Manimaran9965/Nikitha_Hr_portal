@@ -1,0 +1,4 @@
+{
+    "subject": "Candidate Application Form",
+    "body": "Hello {name},\n\nGreetings from Nikitha Build Tech.\n\nThank you for applying to our company.\n\nPlease fill the candidate application form using the link below:\n\n{google_form_link}\n\nAfter submission, our HR team will review your profile and contact you regarding the next stage.\n\nBest Regards,\nHR Team\nNikitha Build Tech"
+}
